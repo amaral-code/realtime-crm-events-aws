@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "novatech/evento-oportunidade/v1",
+  "title": "Mudança de oportunidade publicada pela ponte no EventBridge (campo detail)",
+  "type": "object",
+  "required": ["versao", "replay_id", "cabecalho", "valores"],
+  "properties": {
+    "versao": {"const": 1},
+    "replay_id": {"type": "integer"},
+    "cabecalho": {
+      "type": "object",
+      "required": ["entityName", "changeType", "recordIds", "transactionKey", "sequenceNumber", "commitTimestamp"],
+      "properties": {
+        "entityName": {"const": "Opportunity"},
+        "changeType": {"type": "string"},
+        "recordIds": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "transactionKey": {"type": "string"},
+        "sequenceNumber": {"type": "integer"},
+        "commitTimestamp": {"type": "integer"},
+        "changedFields": {"type": "array", "items": {"type": "string"}},
+        "nulledFields": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "valores": {"type": "object"}
+  }
+}
