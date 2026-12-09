@@ -1,0 +1,74 @@
+{
+  "infra": {
+    "segundos_apply": 92.9
+  },
+  "foto": {
+    "oportunidades": 1894,
+    "segundos": 205.9
+  },
+  "latencia": {
+    "mudancas": 40,
+    "no_lago": 40,
+    "ponta_a_ponta_s": {
+      "n": 40,
+      "p50": 1.66,
+      "p95": 6.4,
+      "max": 10.53,
+      "media": 2.4
+    },
+    "salesforce_ate_a_ponte_s": {
+      "n": 40,
+      "p50": 1.5,
+      "p95": 6.29,
+      "max": 10.3,
+      "media": 2.25
+    },
+    "ponte_ate_publicar_s": {
+      "n": 40,
+      "p50": 0.12,
+      "p95": 0.22,
+      "max": 0.29,
+      "media": 0.13
+    },
+    "publicado_ate_o_lago_s": {
+      "n": 40,
+      "p50": 0.02,
+      "p95": 0.06,
+      "max": 0.14,
+      "media": 0.03
+    },
+    "commit_dentro_da_chamada_api": "40 de 40"
+  },
+  "queda_da_ponte": {
+    "mudancas": 20,
+    "feitas_com_a_ponte_fora": 17,
+    "no_lago_depois_de_religar": 20
+  },
+  "repetidos": {
+    "reentregues_pela_ponte": 60,
+    "gravados_de_novo": 0
+  },
+  "fora_de_ordem": {
+    "etapa_atrasada_publicada": "Qualificação",
+    "etapa_no_estado": "Descoberta",
+    "etapa_no_salesforce": "Descoberta",
+    "estado_voltou": false
+  },
+  "dlq": {
+    "mudancas_com_o_lago_fora": 10,
+    "na_dlq": 10,
+    "no_lago_depois_de_reprocessar": 10
+  },
+  "conciliacao": {
+    "oportunidades": 1894,
+    "etapa_igual": 1894,
+    "originais_devolvidas": true
+  },
+  "totais": {
+    "mudancas_na_org": 80,
+    "eventos_no_lago": 81,
+    "lotes_do_executor": 85,
+    "mensagens": 171,
+    "falhas_tratadas": 30
+  }
+}
