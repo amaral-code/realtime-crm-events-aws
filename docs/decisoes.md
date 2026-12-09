@@ -70,7 +70,7 @@ O painel precisa de valor e etapa de todas as oportunidades, e não só das que 
 
 ## Medidas
 
-1. **Latência ponta a ponta,** do `commitTimestamp` no Salesforce até a gravação no lago, em p50, p95 e máximo, com mudanças de verdade na org. A diferença de relógio entre a máquina e o Salesforce é estimada pelo cabeçalho `Date` e registrada.
+1. **Latência ponta a ponta,** do `commitTimestamp` no Salesforce até a gravação no lago, em p50, p95 e máximo, com mudanças de verdade na org. A diferença de relógio entre a máquina e o Salesforce é checada assim: o `commitTimestamp` de cada mudança tem de cair entre o envio da chamada à API e a resposta, com 1 s de folga.
 2. **Repetidos:** a ponte é reiniciada de um `replayId` antigo; conta-se quantos eventos chegaram de novo e quantos foram gravados de novo (meta: 0).
 3. **Fora de ordem:** um evento antigo é publicado depois do novo; a etapa não pode voltar.
 4. **Queda da ponte:** a ponte é derrubada no meio de uma rodada de mudanças e religada; nenhuma mudança pode faltar.
@@ -78,3 +78,24 @@ O painel precisa de valor e etapa de todas as oportunidades, e não só das que 
 6. **Conciliação final:** a etapa de cada oportunidade no estado é igual à do Salesforce (meta: 100%).
 
 **Toda mudança feita na org é desfeita no fim** (as etapas originais são guardadas antes).
+
+## Resultados (`resultados/cenarios.json`)
+
+| Medida | Resultado |
+|---|---|
+| Latência ponta a ponta, 40 mudanças | p50 1,66 s · p95 6,40 s · máx. 10,53 s |
+| ... Salesforce até a ponte | p50 1,50 s · p95 6,29 s (94% da média) |
+| ... ponte até o EventBridge | p50 0,12 s · p95 0,22 s |
+| ... EventBridge até o lago | p50 0,02 s · p95 0,06 s |
+| Relógio: `commitTimestamp` dentro da chamada à API | 40 de 40 |
+| Queda da ponte no meio de 20 mudanças (17 feitas com ela fora) | 20 de 20 no lago depois de religar |
+| Reentrega de 60 eventos desde um `replayId` antigo | 0 gravados de novo |
+| Evento antigo publicado depois do novo | a etapa não voltou |
+| Lago fora do ar durante 10 mudanças | 10 na DLQ, 10 no lago depois de reprocessar |
+| Conciliação final com o Salesforce | 1.894 de 1.894 oportunidades com a etapa igual; etapas originais devolvidas |
+
+## Desvios do plano
+
+- **Relógio.** Em vez de estimar a diferença pelo cabeçalho `Date`, checou-se que cada commit cai dentro da janela da chamada à API. Foi mais simples e já limita a diferença a cerca de 1 s.
+- **`commitTimestamp` em segundo cheio.** Os 40 vieram com milissegundos zerados, então cada latência pode estar até 1 s acima da real. O p50 verdadeiro fica entre 0,7 e 1,7 s.
+- **Política de redrive da DLQ.** O `aws_sqs_queue_redrive_allow_policy` só é criado na AWS, porque no moto 5.2.7 o provider fica esperando um atributo que nunca volta.
