@@ -1,0 +1,16 @@
+{
+  "name": "ponte",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@aws-sdk/client-eventbridge": "^3.1187.0",
+    "@salesforce/core": "^8.32.6"
+  }
+}
