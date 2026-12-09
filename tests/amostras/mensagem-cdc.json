@@ -1,0 +1,39 @@
+{
+  "schema": "exemplo",
+  "payload": {
+    "LastModifiedDate": "2026-12-09T04:57:10.000Z",
+    "Entrou_na_Etapa_em__c": "2026-12-09",
+    "ForecastCategory": "BestCase",
+    "ExpectedRevenue": 13819.5,
+    "StageName": "Negociação",
+    "Probability": 75,
+    "LastStageChangeDate": "2026-12-09T04:57:10.000Z",
+    "ChangeEventHeader": {
+      "commitNumber": 1796792230687400000,
+      "commitUser": "005000000000001AAA",
+      "sequenceNumber": 1,
+      "entityName": "Opportunity",
+      "changeType": "UPDATE",
+      "changedFields": [
+        "StageName",
+        "Probability",
+        "ExpectedRevenue",
+        "ForecastCategory",
+        "ForecastCategoryName",
+        "LastModifiedDate",
+        "LastStageChangeDate",
+        "Entrou_na_Etapa_em__c"
+      ],
+      "changeOrigin": "com/salesforce/api/rest/68.0;client=sfdx toolbelt:",
+      "transactionKey": "00000000-0000-0000-0000-000000000001",
+      "commitTimestamp": 1796792230000,
+      "recordIds": [
+        "006000000000001AAA"
+      ]
+    },
+    "ForecastCategoryName": "Best Case"
+  },
+  "event": {
+    "replayId": 2644374
+  }
+}

@@ -5,7 +5,7 @@ import boto3
 import pytest
 from moto import mock_aws
 
-import eventos.processar as processar
+from eventos import processar
 
 
 def evento(tipo="UPDATE", ids=("006A",), campos=None, ms=1_000, tx="tx1", seq=1, versao=1, nulos=()):
