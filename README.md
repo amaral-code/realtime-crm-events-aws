@@ -1,10 +1,41 @@
-# realtime-crm-events-aws
+# Eventos do CRM em tempo real na AWS · NovaTech
 
-[![CI](https://github.com/amaral-code/realtime-crm-events-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/amaral-code/realtime-crm-events-aws/actions/workflows/ci.yml)
+[![CI](https://github.com/amaral-code/realtime-crm-events-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/amaral-code/realtime-crm-events-aws/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/amaral-code/realtime-crm-events-aws)](https://github.com/amaral-code/realtime-crm-events-aws/releases)
 
-**PT** · [EN](#english)
+[English](README.en.md)
 
-Cada mudança de oportunidade no Salesforce da NovaTech chega à AWS em segundos, sem gravar duas vezes, sem voltar no tempo e sem perder nada quando uma peça cai. Usa Change Data Capture → EventBridge → SQS → Lambda → S3 e DynamoDB. Tudo foi medido com mudanças reais numa org Salesforce, com a AWS no emulador **moto** (veja [Limites](#limites)).
+Cada mudança de oportunidade no Salesforce da NovaTech chega à AWS em segundos, sem gravar duas vezes, sem voltar no tempo e sem perder nada quando uma peça cai. Usa Change Data Capture → EventBridge → SQS → Lambda → S3 e DynamoDB. Tudo foi medido com mudanças reais numa org Salesforce, com a AWS no emulador **moto** (veja [Limites](#limites)). É o projeto 22 da série.
+
+## Como explicar em 1 minuto
+
+1. **Problema:** a ingestão em lote (projeto 05) mostra o funil com horas de atraso. Trocar por eventos levanta 4 perguntas: evento repetido, fora de ordem, ponte caída e destino fora do ar.
+2. **Decisão:** Change Data Capture → EventBridge → SQS com DLQ → Lambda; marca de `replayId` só depois da confirmação; chave de idempotência e versão por campo. 7 ADRs com as alternativas (Platform Event, Kinesis, Lambda direto) em [docs/decisoes.md](docs/decisoes.md).
+3. **Engenharia:** Terraform com 16 recursos e IAM preso a cada recurso; contrato versionado testado do Node ao Python; roteiro que provoca cada falha com mudanças reais na org e devolve as etapas no fim.
+4. **Prova:** p50 de 1,7 s ponta a ponta; ponte derrubada no meio, 20 de 20 no lago; 60 reentregas, 0 regravadas; lago fora do ar, 10 de 10 depois do reprocessamento; 1.894 de 1.894 oportunidades conciliadas.
+5. **O que deu errado:** a latência pode estar até 1 s alta, porque o `commitTimestamp` veio em segundo cheio; e 94% do tempo é do Salesforce até a ponte, então baixar a latência não depende da AWS.
+
+## Onde ele entra
+
+```mermaid
+flowchart LR
+    P02["02 CRM<br/>org Salesforce"] -->|CDC| P22["22 eventos<br/>segundos"]
+    P05["05 ingestão em lote<br/>horas"] --> L["lago S3"]
+    P22 --> L
+    P22 --> D["DynamoDB<br/>etapa atual"]
+    L --> P06["06 data lake"]
+```
+
+## O que rodou e onde
+
+| Peça | Ferramenta | Onde roda | Por quê |
+| --- | --- | --- | --- |
+| Origem | Change Data Capture de Opportunity | org Salesforce real | mudança de etapa sem consultar a org |
+| Ponte | Node, CometD, `envelope.js` | máquina local, com a sessão do `sf` | marca o `replayId` só depois do `PutEvents` |
+| Barramento e fila | EventBridge, SQS com DLQ, CloudWatch | emulador moto | a conta AWS não foi ativada |
+| Processamento | Lambda em Python, `ReportBatchItemFailures` | executor local que chama o mesmo `handler` | o moto não roda a Lambda |
+| Estado e lago | DynamoDB, S3 | emulador moto | estado por oportunidade e 1 objeto por evento |
+| Infra | Terraform (16 recursos, 2 alarmes) | moto; CI com `validate` | o mesmo código vai para a AWS |
+| Painel | Streamlit | local | latência e cenários |
 
 ## Problema
 
@@ -72,6 +103,15 @@ Números em [`resultados/cenarios.json`](resultados/cenarios.json) e, mudança a
 
 O CI roda ruff, pytest, `terraform fmt` e `validate`.
 
+## Falhas e achados
+
+| O que aconteceu | Como apareceu | O que mudou |
+| --- | --- | --- |
+| 94% da latência média é do Salesforce até a ponte | 40 mudanças medidas por trecho | recomendação: Pub/Sub API ou Event Relay; a AWS leva menos de 0,3 s no p95 |
+| O `commitTimestamp` veio sem milissegundos | os 40 eventos | a latência é dada com a folga: p50 real entre 0,7 e 1,7 s |
+| A política de redrive da DLQ trava o Terraform no moto 5.2.7 | `terraform apply` no emulador | só é criada na AWS; o redrive foi testado pelo script |
+| Ponte derrubada, reentrega, evento velho, lago fora | provocados de propósito contra a org | as 4 garantias seguraram; números na tabela acima |
+
 ## Como rodar
 
 ```bash
@@ -96,42 +136,14 @@ Na AWS de verdade: `terraform -chdir=infra apply` sem a variável `endpoint`. Is
 - **Volume pequeno:** 80 mudanças numa org de desenvolvimento, uma por vez. Carga em massa (lacunas `GAP_*`, overflow) foi tratada no código e nos testes, mas não provocada na org.
 - **Só Opportunity e 4 campos** (etapa, valor, fechamento, nome) no estado. O evento inteiro vai para o lago.
 
----
+## CI/CD
 
-## English
+| Workflow | Quando | O que faz |
+| --- | --- | --- |
+| ci | push e pull request | ruff, 17 testes, `terraform fmt` e `validate` |
+| release | tag `v*` | testa de novo e publica a infra, a ponte, o esquema e os resultados |
+| Dependabot | todo mês | actions, pip, npm da ponte e providers do Terraform |
 
-Every Opportunity change in NovaTech's Salesforce reaches AWS within seconds, with no duplicate writes, no going back in time and no loss when a component fails. The flow is Change Data Capture → EventBridge → SQS → Lambda → S3 and DynamoDB. Everything was measured with real changes in a Salesforce org, with AWS running on the **moto** emulator (see Limits).
+## Licença
 
-**Problem.** The [batch ingestion](https://github.com/amaral-code/aws-salesforce-ingestion) (project 05) copies Salesforce to S3 periodically, so the funnel shows hours-old stages. Moving to events raises four hard questions: duplicates, out-of-order delivery, a bridge crash and a destination outage.
-
-**Solution.**
-
-| Guarantee | How |
-| --- | --- |
-| No loss | The bridge saves the `replayId` checkpoint only after EventBridge confirms the batch. |
-| No duplicates | Idempotency key `transactionKey:sequenceNumber:recordId`, marked last. The S3 key is derived from it. |
-| No going back in time | Per-field versioning by `commitTimestamp`. |
-| One bad message never blocks the queue | Partial batch failures, a DLQ on the 4th receive, an alarm, a [runbook](docs/runbook.md) and a redrive command. |
-| Contract | [Versioned schema](esquema/evento-oportunidade.v1.json), plus a test that runs the bridge's `envelope.js` on a real CDC message and feeds the result to the Python function. |
-
-There are 7 ADRs in [docs/decisoes.md](docs/decisoes.md). The [Terraform](infra/main.tf) infra has 16 resources, IAM scoped to each resource (no `*` actions or account-wide resources) and 2 alarms.
-
-**Results** (80 real stage changes, original stages restored afterwards):
-
-- **end-to-end latency:** p50 1.7 s, p95 6.4 s, max 10.5 s;
-- **where the time goes:** 94% of the mean is Salesforce → bridge, and the AWS side takes under 0.3 s at p95;
-- **bridge killed** mid-run: 20/20 changes landed;
-- **replay of 60 events:** 0 rewritten;
-- **out-of-order event:** the state did not regress;
-- **lake down for 10 changes:** all 10 went to the DLQ and 10/10 landed after the redrive;
-- **final reconciliation:** 1,894/1,894 opportunities match Salesforce.
-
-There are 17 pytest tests, and CI runs ruff, pytest and `terraform validate`.
-
-**Limits.**
-- AWS is emulated with moto. The account was not activated because it requires a credit card.
-  - A local executor stands in for the SQS → Lambda mapping.
-  - Lambda cold start and real EventBridge delay were not measured.
-- Latency may be up to 1 s high because `commitTimestamp` came in whole seconds. Clock agreement was checked: each commit fell within its API call window, 40 out of 40.
-- The bridge uses the local `sf` CLI session. In production this would be Event Relay, or a containerized bridge with JWT OAuth.
-- Small volume. `GAP_*` events are handled in code and tests but were not triggered in the org.
+MIT
