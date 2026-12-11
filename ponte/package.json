@@ -11,6 +11,6 @@
   "license": "ISC",
   "dependencies": {
     "@aws-sdk/client-eventbridge": "^3.1187.0",
-    "@salesforce/core": "^8.32.6"
+    "@salesforce/core": "^9.6.6"
   }
 }
