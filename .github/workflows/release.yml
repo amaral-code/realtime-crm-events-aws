@@ -1,0 +1,37 @@
+name: release
+
+# CD: cada tag vX.Y.Z testa de novo, valida o Terraform e publica a release com a infra, a ponte e os resultados.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: ponte/package-lock.json }
+      - uses: hashicorp/setup-terraform@v3
+      - run: pip install -r requirements.txt
+      - run: npm ci --prefix ponte
+      - run: ruff check . && pytest -q
+      - run: terraform -chdir=infra init -backend=false -input=false && terraform -chdir=infra validate
+      - run: |
+          zip -qr infra.zip infra -x "infra/.terraform/*" "infra/*.tfstate*"
+          zip -qr ponte.zip ponte -x "ponte/node_modules/*"
+      - name: Publicar a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          arquivos="infra.zip ponte.zip esquema/evento-oportunidade.v1.json resultados/cenarios.json resultados/latencia.csv docs/decisoes.md docs/runbook.md"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" $arquivos --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" $arquivos --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+          fi
