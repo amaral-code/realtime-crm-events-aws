@@ -1,0 +1,19 @@
+# versões das actions e das dependências checadas todo mês; cada atualização passa pelo CI antes de entrar
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: /ponte
+    schedule:
+      interval: monthly
+  - package-ecosystem: terraform
+    directory: /infra
+    schedule:
+      interval: monthly
