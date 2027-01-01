@@ -2,4 +2,4 @@ boto3==1.44.21
 moto[server]==5.2.7
 jsonschema
 pytest==9.2.0
-ruff==0.17.6
+ruff==0.17.8
